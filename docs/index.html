@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>qingyu-toy · 清屿服务器周边小玩具</title>
+<meta name="description" content="方块雨、Steve 像素画、今日运势、模拟延迟。纯前端，无依赖。">
+<style>
+  :root{
+    --green:#56e37a; --cyan:#38e8ff; --bg:#080d1a; --card:rgba(255,255,255,.04);
+    --line:rgba(255,255,255,.10); --text:#eaf2ff; --sub:#8fa3bd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",system-ui,sans-serif;
+    overflow-x:hidden;
+  }
+  #rain{position:fixed;inset:0;z-index:0;opacity:.55}
+  .veil{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(1200px 700px at 50% 20%,rgba(86,227,122,.10),transparent 60%),
+               radial-gradient(1000px 600px at 80% 80%,rgba(56,232,255,.08),transparent 60%)}
+  main{position:relative;z-index:2;max-width:960px;margin:0 auto;padding:64px 22px 80px}
+  .kicker{color:var(--green);letter-spacing:.28em;font-size:12px;font-weight:700;text-align:center}
+  h1{font-size:clamp(34px,6vw,64px);line-height:1.05;margin:.35em 0 .2em;text-align:center;letter-spacing:.02em}
+  h1 span{color:var(--green)}
+  .lead{color:var(--sub);text-align:center;margin:0 auto 34px;max-width:560px;line-height:1.7}
+  .tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:24px}
+  button{
+    font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);
+    padding:10px 20px;border-radius:999px;cursor:pointer;transition:.2s;backdrop-filter:blur(6px)
+  }
+  button:hover{border-color:var(--green);color:var(--green)}
+  button.on{background:rgba(86,227,122,.14);border-color:var(--green);color:var(--green)}
+  .panel{
+    background:rgba(10,16,28,.66);border:1px solid var(--line);border-radius:20px;
+    padding:clamp(20px,4vw,38px);backdrop-filter:blur(12px);min-height:320px
+  }
+  .hidden{display:none}
+  /* fortune */
+  .f-level{font-size:28px;font-weight:800;margin-bottom:10px}
+  .f-text{font-size:clamp(17px,2.4vw,21px);line-height:1.8;margin-bottom:22px}
+  .f-meta{color:var(--sub);font-size:14px;line-height:2}
+  .f-meta b{color:var(--text)}
+  /* steve */
+  .steve-wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+  .steve{display:grid;grid-template-columns:repeat(8,1fr);width:min(320px,70vw);aspect-ratio:1;
+    image-rendering:pixelated;border-radius:12px;overflow:hidden}
+  .steve i{display:block}
+  .cap{color:var(--sub);font-size:13px}
+  /* ping */
+  .ping{display:flex;flex-direction:column;gap:5px}
+  .row{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--sub)}
+  .bar{height:9px;border-radius:3px;transition:width .35s ease,background .35s}
+  .ms{width:56px;text-align:right;font-variant-numeric:tabular-nums}
+  .stat{color:var(--sub);font-size:14px;margin-top:14px}
+  .foot{text-align:center;color:var(--sub);font-size:13px;margin-top:34px;line-height:2}
+  .foot a{color:var(--cyan);text-decoration:none}
+  .foot a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="veil"></div>
+
+<main>
+  <div class="kicker">QINGYU · TOY</div>
+  <h1>清屿<span>小玩具</span></h1>
+  <p class="lead">终端里的那些东西，搬到网页上了。<br>方块雨、Steve、今日运势，还有一条编出来的延迟曲线。</p>
+
+  <div class="tabs">
+    <button class="on" data-tab="fortune">今日运势</button>
+    <button data-tab="steve">Steve</button>
+    <button data-tab="ping">延迟曲线</button>
+  </div>
+
+  <section class="panel">
+    <div id="fortune">
+      <div class="f-level" id="f-level">中吉</div>
+      <div class="f-text" id="f-text"></div>
+      <div class="f-meta">
+        幸运方块：<b id="f-block"></b><br>
+        宜：挖矿、造景、发呆<br>
+        忌：立 flag、跟苦力怕贴脸
+      </div>
+      <div style="margin-top:22px"><button id="again">再来一次</button></div>
+    </div>
+
+    <div id="steve" class="hidden">
+      <div class="steve-wrap">
+        <div class="steve" id="steve-grid"></div>
+        <div class="cap">8 × 8，手工摆的，不是贴图</div>
+      </div>
+    </div>
+
+    <div id="ping" class="hidden">
+      <div class="ping" id="ping-rows"></div>
+      <div class="stat" id="ping-stat"></div>
+      <div style="margin-top:22px"><button id="resample">重新采样</button></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    纯前端，无依赖，代码在 <a href="https://github.com/lingqinga522-a11y/qingyu-toy">GitHub</a><br>
+    延迟和运势都是编的，别当真
+  </div>
+</main>
+
+<script>
+/* ---------------- 方块雨 ---------------- */
+(function(){
+  const c = document.getElementById('rain'), x = c.getContext('2d');
+  let W, H, cols = [], dpr = Math.min(devicePixelRatio || 1, 2);
+  const colors = ['#56e37a','#38e8ff','#7d7d7d','#866043'];
+  function resize(){
+    W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr;
+    c.style.width = innerWidth+'px'; c.style.height = innerHeight+'px';
+    const n = Math.floor(innerWidth / 34);
+    cols = Array.from({length:n}, () => ({
+      y: Math.random() * -innerHeight,
+      s: (0.6 + Math.random()*2.0) * dpr,
+      sz: (4 + Math.random()*10) * dpr,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      tail: 2 + Math.floor(Math.random()*4)
+    }));
+  }
+  function draw(){
+    x.clearRect(0,0,W,H);
+    for (let i=0;i<cols.length;i++){
+      const p = cols[i], cx = i * 34 * dpr + 6*dpr;
+      for (let t=0;t<p.tail;t++){
+        const yy = p.y - t * p.sz * 1.4;
+        x.globalAlpha = t === 0 ? .9 : .28 / t;
+        x.fillStyle = p.color;
+        x.fillRect(cx, yy, p.sz, p.sz);
+      }
+      p.y += p.s;
+      if (p.y > H + p.tail*p.sz) { p.y = -p.sz*4; p.s = (0.6+Math.random()*2.0)*dpr; }
+    }
+    x.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize', resize); resize(); draw();
+})();
+
+/* ---------------- 运势 ---------------- */
+const FORTUNES = [
+  ['大吉','今天的红石电路会一次点亮。别问为什么，问就是玄学。','#56e37a'],
+  ['大吉','你会挖到钻石，但更可能先挖到岩浆。带水桶。','#56e37a'],
+  ['中吉','有人会夸你的建筑。大概率是想要块地。','#38e8ff'],
+  ['中吉','今天的 TPS 很稳，稳到你会怀疑服务器是不是挂了。','#38e8ff'],
+  ['小吉','苦力怕今天心情不错，只炸你半面墙。','#38e8ff'],
+  ['小吉','你会在箱子里找到上周丢的东西。它一直在那儿。','#38e8ff'],
+  ['平','适合挂机。不适合立 flag。','#8fa3bd'],
+  ['平','今天没人 @ 你。这已经是最大的好运。','#8fa3bd'],
+  ['凶','别在悬崖边搭方块。别问，照做。','#ff7a6e'],
+  ['凶','你的床被拆了。回主城吧。','#ff7a6e']
+];
+const BLOCKS = ['草方块','钻石矿','红石火把','橡木台阶','漏斗','下界合金锭'];
+function roll(){
+  const f = FORTUNES[Math.floor(Math.random()*FORTUNES.length)];
+  const el = document.getElementById('f-level');
+  el.textContent = '今日运势：' + f[0]; el.style.color = f[2];
+  document.getElementById('f-text').textContent = f[1];
+  document.getElementById('f-block').textContent = BLOCKS[Math.floor(Math.random()*BLOCKS.length)];
+}
+
+/* ---------------- Steve ---------------- */
+const STEVE_MAP = [
+  'HHHHHHHH','HHHHHHHH','SSSSSSSS','SWSSSSWS',
+  'SSSSSSSS','SSMMMMSS','SSSSSSSS','SSSSSSSS'
+];
+const PAL = {H:'#3b2a1a', S:'#c68642', W:'#f0f6ff', M:'#3b2a1a'};
+function buildSteve(){
+  const g = document.getElementById('steve-grid');
+  g.innerHTML = '';
+  STEVE_MAP.join('').split('').forEach(ch => {
+    const cell = document.createElement('i');
+    cell.style.background = PAL[ch] || PAL.S;
+    g.appendChild(cell);
+  });
+}
+
+/* ---------------- 延迟 ---------------- */
+function ping(){
+  const rows = document.getElementById('ping-rows');
+  rows.innerHTML = '';
+  const vals = []; let base = 18 + Math.random()*26;
+  for (let i=0;i<32;i++){
+    base += Math.round(Math.random()*6-3);
+    base = Math.max(8, Math.min(180, base));
+    if (Math.random() < .07) base += 40 + Math.random()*100;
+    vals.push(Math.round(base));
+  }
+  const peak = Math.max(...vals);
+  vals.forEach(v => {
+    const row = document.createElement('div'); row.className = 'row';
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.style.width = Math.max(2, v/peak*100) + '%';
+    bar.style.background = v < 60 ? '#56e37a' : (v < 100 ? '#38e8ff' : '#ff9660');
+    const ms = document.createElement('div'); ms.className = 'ms'; ms.textContent = v + ' ms';
+    row.append(bar, ms); rows.appendChild(row);
+  });
+  const avg = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  document.getElementById('ping-stat').textContent =
+    `平均 ${avg} ms｜峰值 ${peak} ms｜丢包 0%（编的）`;
+}
+
+/* ---------------- 交互 ---------------- */
+document.querySelectorAll('[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    ['fortune','steve','ping'].forEach(id =>
+      document.getElementById(id).classList.toggle('hidden', id !== btn.dataset.tab));
+  });
+});
+document.getElementById('again').addEventListener('click', roll);
+document.getElementById('resample').addEventListener('click', ping);
+
+buildSteve(); roll(); ping();
+</script>
+</body>
+</html>
