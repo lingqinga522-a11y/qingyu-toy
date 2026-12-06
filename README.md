@@ -1,6 +1,19 @@
 # qingyu-toy
 
-清屿服务器周边小玩具。纯 Python 标准库，零依赖，复制走就能跑。
+清屿服务器周边小玩具。终端版纯 Python 标准库、零依赖；网页版纯前端、无依赖。
+
+**在线体验：https://lingqinga522-a11y.github.io/qingyu-toy/**
+
+## 网页版
+
+打开上面的链接即可，包含：
+
+- 方块雨背景（Canvas）
+- 今日运势（随机，别当真）
+- Steve 像素画（8×8 手工摆的）
+- 模拟延迟曲线
+
+## 终端版
 
 ```bash
 python3 toy.py            # 随便来一个
@@ -9,8 +22,6 @@ python3 toy.py --steve    # Steve 像素画
 python3 toy.py --fortune  # 今日运势
 python3 toy.py --ping     # 模拟延迟曲线
 ```
-
-## 效果
 
 ```text
 今日运势：中吉
@@ -21,21 +32,13 @@ python3 toy.py --ping     # 模拟延迟曲线
 忌：立 flag、跟苦力怕贴脸
 ```
 
-```text
-模拟延迟 · 最近 40 次
-
-███████  19 ms
-██████   16 ms
-████████████████████████  58 ms
-```
-
 方块雨用 24-bit ANSI 颜色，在支持真彩色的终端里效果最好（Windows Terminal、iTerm2、大部分 Linux 终端）。
 
 ## 说明
 
-- 纯标准库：`argparse` / `random` / `time`，不需要 pip install
-- 延迟曲线是编的，别拿去测服务器
-- 运势也是编的，但比延迟准一点
+- 终端版纯标准库：`argparse` / `random` / `time`
+- 网页版纯前端：Canvas + 原生 JS，无构建步骤
+- 延迟曲线和运势都是编的
 
 ## License
 
